@@ -119,7 +119,7 @@ export default function Home() {
           throw new Error(data.error ?? `Request failed (${transcribeRes.status})`);
         }
 
-        await fetch('/api/sessions', {
+        const saveRes = await fetch('/api/sessions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -130,6 +130,7 @@ export default function Home() {
             segments: data.segments,
           }),
         });
+        if (!saveRes.ok) throw new Error('Failed to save session.');
 
         setQueue((q) =>
           q.map((i) => (i.id === item.id ? { ...i, status: 'done' } : i)),
