@@ -99,7 +99,7 @@ export default function Home() {
 
   async function saveSession() {
     if (!result) return;
-    await fetch('/api/sessions', {
+    const res = await fetch('/api/sessions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -110,8 +110,12 @@ export default function Home() {
         segments: result.segments,
       }),
     });
-    setSavedCurrent(true);
-    fetchSessions();
+    if (res.ok) {
+      setSavedCurrent(true);
+      fetchSessions();
+    } else {
+      setError('Failed to save session.');
+    }
   }
 
   function loadSession(session: SavedSession) {
@@ -130,6 +134,7 @@ export default function Home() {
   async function deleteSession(id: number) {
     await fetch(`/api/sessions/${id}`, { method: 'DELETE' });
     fetchSessions();
+    setResult(null);
     setSavedCurrent(false);
   }
 
