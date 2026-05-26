@@ -53,6 +53,7 @@ export default function Home() {
   const [sessions, setSessions] = useState<SavedSession[]>([]);
   const [savedCurrent, setSavedCurrent] = useState(false);
   const [activeFilename, setActiveFilename] = useState<string>('transcript');
+  const [activeSessionId, setActiveSessionId] = useState<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -77,6 +78,7 @@ export default function Home() {
     setResult(null);
     setCopied(false);
     setSavedCurrent(false);
+    setActiveSessionId(null);
 
     const fd = new FormData();
     fd.append('file', file);
@@ -99,21 +101,25 @@ export default function Home() {
 
   async function saveSession() {
     if (!result) return;
-    const res = await fetch('/api/sessions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        filename: activeFilename,
-        text: result.text,
-        language: result.language,
-        durationInSeconds: result.durationInSeconds,
-        segments: result.segments,
-      }),
-    });
-    if (res.ok) {
-      setSavedCurrent(true);
-      fetchSessions();
-    } else {
+    try {
+      const res = await fetch('/api/sessions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          filename: activeFilename,
+          text: result.text,
+          language: result.language,
+          durationInSeconds: result.durationInSeconds,
+          segments: result.segments,
+        }),
+      });
+      if (res.ok) {
+        setSavedCurrent(true);
+        fetchSessions();
+      } else {
+        setError('Failed to save session.');
+      }
+    } catch {
       setError('Failed to save session.');
     }
   }
@@ -126,16 +132,25 @@ export default function Home() {
       segments: session.segments,
     });
     setActiveFilename(session.filename);
+    setActiveSessionId(session.id);
     setSavedCurrent(true);
     setCopied(false);
     setError(null);
   }
 
   async function deleteSession(id: number) {
-    await fetch(`/api/sessions/${id}`, { method: 'DELETE' });
+    try {
+      const res = await fetch(`/api/sessions/${id}`, { method: 'DELETE' });
+      if (!res.ok) return;
+    } catch {
+      return;
+    }
     fetchSessions();
-    setResult(null);
-    setSavedCurrent(false);
+    if (activeSessionId === id) {
+      setResult(null);
+      setSavedCurrent(false);
+      setActiveSessionId(null);
+    }
   }
 
   function downloadTxt() {
@@ -229,6 +244,7 @@ export default function Home() {
                   setResult(null);
                   setError(null);
                   setSavedCurrent(false);
+                  setActiveSessionId(null);
                   if (inputRef.current) inputRef.current.value = '';
                 }}
                 className="inline-flex h-11 items-center justify-center rounded-md px-3 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
